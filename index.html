@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Text-to-SQL AI Assistant</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f6f9;
+      padding: 30px;
+    }
+
+    .box {
+      max-width: 800px;
+      margin: auto;
+      background: white;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+    }
+
+    h1 {
+      margin-top: 0;
+      color: #222;
+    }
+
+    .row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    input {
+      flex: 1;
+      padding: 10px;
+      font-size: 16px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    button {
+      padding: 10px 18px;
+      font-size: 15px;
+      background-color: #0066cc;
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    button:hover {
+      background-color: #0052a3;
+    }
+
+    .examples button {
+      background-color: #e9eef5;
+      color: #333;
+      font-size: 13px;
+      padding: 6px 10px;
+      margin: 4px 4px 12px 0;
+    }
+
+    .examples button:hover {
+      background-color: #d8e2ef;
+    }
+
+    .error {
+      color: #b00020;
+      background-color: #fdecea;
+      padding: 10px;
+      border-radius: 6px;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    pre {
+      background-color: #1e293b;
+      color: #38bdf8;
+      padding: 12px;
+      border-radius: 6px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+    }
+
+    th, td {
+      border: 1px solid #ddd;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f1f5f9;
+    }
+  </style>
+</head>
+<body>
+  <div class="box">
+    <h1>Text-to-SQL AI Assistant</h1>
+    <p>Ask an English question about the <b>employees</b> table:</p>
+
+    <div class="row">
+      <input type="text" id="question" placeholder="e.g. Show employees whose salary is greater than 50000" />
+      <button onclick="askAI()">Ask AI</button>
+    </div>
+
+    <div class="examples">
+      <button onclick="setQuestion('Show all employees.')">Show all employees.</button>
+      <button onclick="setQuestion('Show employees whose salary is greater than 50000.')">Salary &gt; 50000</button>
+      <button onclick="setQuestion('Find the highest salary.')">Highest salary</button>
+      <button onclick="setQuestion('Count employees in each department.')">Count by department</button>
+      <button onclick="setQuestion('Show employees in descending salary order.')">Descending salary</button>
+      <button onclick="setQuestion('Show employees working in IT.')">Working in IT</button>
+    </div>
+
+    <div id="error" class="error"></div>
+
+    <h3>Generated SQL:</h3>
+    <pre id="sqlBox">Waiting for question...</pre>
+
+    <h3>Results:</h3>
+    <div id="tableBox">No results yet.</div>
+  </div>
+
+  <script>
+    function setQuestion(text) {
+      document.getElementById("question").value = text;
+      askAI();
+    }
+
+    async function askAI() {
+      const question = document.getElementById("question").value.trim();
+      const errorBox = document.getElementById("error");
+      const sqlBox = document.getElementById("sqlBox");
+      const tableBox = document.getElementById("tableBox");
+
+      errorBox.style.display = "none";
+
+      if (!question) {
+        errorBox.textContent = "Please enter a question.";
+        errorBox.style.display = "block";
+        return;
+      }
+
+      sqlBox.textContent = "Generating SQL...";
+      tableBox.textContent = "Loading...";
+
+      try {
+        const response = await fetch("http://127.0.0.1:8000/ask", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ question: question })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.detail || "Request failed");
+        }
+
+        sqlBox.textContent = data.sql;
+        showTable(data.columns, data.rows);
+      } catch (err) {
+        sqlBox.textContent = "-- Error --";
+        tableBox.textContent = "No results.";
+        errorBox.textContent = err.message;
+        errorBox.style.display = "block";
+      }
+    }
+
+    function showTable(columns, rows) {
+      const tableBox = document.getElementById("tableBox");
+      tableBox.innerHTML = "";
+
+      if (rows.length === 0) {
+        tableBox.textContent = "No matching records found.";
+        return;
+      }
+
+      const table = document.createElement("table");
+      const headerRow = document.createElement("tr");
+
+      for (let i = 0; i < columns.length; i++) {
+        const th = document.createElement("th");
+        th.textContent = columns[i];
+        headerRow.appendChild(th);
+      }
+      table.appendChild(headerRow);
+
+      for (let i = 0; i < rows.length; i++) {
+        const tr = document.createElement("tr");
+        for (let j = 0; j < rows[i].length; j++) {
+          const td = document.createElement("td");
+          td.textContent = rows[i][j];
+          tr.appendChild(td);
+        }
+        table.appendChild(tr);
+      }
+
+      tableBox.appendChild(table);
+    }
+  </script>
+</body>
+</html>
