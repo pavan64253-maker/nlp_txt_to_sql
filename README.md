@@ -30,7 +30,7 @@ Get-Content -Raw .\schema.sql | mysql -u root -p
 
 The script creates the `company_db` database, recreates the `employees` table with sample records, and creates the `ai_reader` account with `SELECT` access. **Running it again drops and recreates the employees table, replacing its data.**
 
-The application currently connects as `ai_reader` at `localhost` with the password `Reader@123`. If you change the password in MySQL, update `db.py` to match.
+The application currently connects as `ai_reader` at `localhost` with the password ``. If you change the password in MySQL, update `db.py` to match.
 
 ### 3. Download the Ollama model
 
